@@ -1,0 +1,35 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Sensitive credentials
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local backups
+backups/
+database/queries/
+database/tests/
+
+# Confidential election data
+*.csv
+*.xlsx
+*.xls
+*.zip
+*.sql
+exports/
+downloads/
+
+# Editor settings
+.vscode/
+
+# Temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
