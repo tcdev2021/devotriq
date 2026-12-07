@@ -24,6 +24,20 @@ privacy settings, and result calculation methods.
 The application has two separate interfaces: one for voters
 and another for administrators.
 
+## Motivation Behind the Project
+
+The idea of developing Devotriq came from a personal experience. As an active executive member of an organization, I was given the responsibility of conducting an election.
+
+Initially, I considered using an existing online voting platform or an available election template. However, while planning the election structure, voting rules, and candidate selection process, I thought about developing my own voting platform that could accommodate our specific requirements.
+
+As I started working on it, I realized that elections have always been a part of our lives, whether in schools, universities, clubs, associations, workplaces, or community organizations. Many of us have participated in or been responsible for organizing such elections at some point.
+
+This made me think, why not develop something that could be useful beyond my own organization? Something that I could share with my friends, colleagues, clubs, and other organizations, and make available to anyone who might need it.
+
+That is how Devotriq started. What began as a solution for a single organizational election gradually developed into a more flexible voting and election management platform.
+
+I intend to continue developing and improving Devotriq based on practical experience, user feedback, and the different election requirements that organizations may have. My goal is to make the platform increasingly reliable, accessible, and useful for everyone.
+
 ## Live Application
 
 https://devotriq.streamlit.app/
