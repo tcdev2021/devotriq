@@ -2,7 +2,11 @@ import streamlit as st
 
 from modules.authentication import get_admin_access
 from modules.election import election_rpc
-from modules.results import show_result_statistics
+from modules.results import (
+    show_result_statistics,
+    show_voting_outcome,
+    show_committee_outcome
+)
 from modules.result_publication import show_results_download
 from modules.result_controls import execute_result_action
 
@@ -197,6 +201,22 @@ def show_record_information(record):
 
             st.text(details["norms"])
 
+    if details.get("candidates"):
+        with st.expander("Saved Candidates"):
+            st.dataframe([
+                {"Name": c.get("name"),
+                 "Gender": c.get("gender")}
+                for c in details["candidates"]
+            ], hide_index=True, use_container_width=True)
+
+    if details.get("election_rules") or details.get("position_settings"):
+        with st.expander("Saved Election Configuration"):
+            st.json({
+                "rules": details.get("election_rules"),
+                "position_settings": details.get("position_settings"),
+                "positions": details.get("positions", [])
+            })
+
 
 # Display historical election results
 def show_record_results(record):
@@ -219,7 +239,23 @@ def show_record_results(record):
             "The recorded outcomes are not official."
         )
 
-    show_result_statistics(results)
+    if results.get("position_based_election"):
+
+        voting, committee = st.tabs([
+            "Voting Outcome", "Committee Outcome"
+        ])
+
+        with voting:
+            show_voting_outcome(
+                results, results,
+                key_prefix=f"archive_{record['record_id']}"
+            )
+
+        with committee:
+            show_committee_outcome(results)
+
+    else:
+        show_result_statistics(results)
 
 
 # Download historical election results

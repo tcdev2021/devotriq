@@ -1009,23 +1009,80 @@ def show_elections(access):
 
     elif section == "Election Results":
 
-        from modules.results import get_election_results, show_result_participation, show_result_statistics
+        from modules.results import (
+            get_election_results,
+            get_position_voting_statistics,
+            show_result_participation,
+            show_result_statistics,
+            show_voting_outcome,
+            show_committee_outcome
+        )
         from modules.result_controls import show_result_controls
         from modules.result_publication import show_result_publication
         from modules.archives import show_archive_election
 
+        run_id = election["id"]
+        st.success("Voting is completed. The election results are ready.")
+
+        result_section = st.selectbox(
+            "Select Results Section",
+            ["Voting Outcome", "Committee Outcome", "Publish", "Archives"],
+            key=f"result_section_{run_id}"
+        )
+
+        results = {}
         try:
-            results = get_election_results(election["id"])
-            if not isinstance(results, dict):
-                st.error("Invalid election results response.")
-                return
-            show_result_participation(election["id"])
-            show_result_statistics(results)
-            show_result_controls(election, results)
-            show_result_publication(election, results)
-            show_archive_election(election, results)
+            response = get_election_results(run_id)
+            if isinstance(response, dict):
+                results = response
         except Exception:
-            st.error("Unable to load election results or controls.")
+            pass
+
+        if result_section == "Voting Outcome":
+            statistics = None
+            # Retrieve raw counts independently of committee calculation.
+            if not results or results.get("position_based_election"):
+                try:
+                    response = get_position_voting_statistics(run_id)
+                    if isinstance(response, dict):
+                        statistics = response
+                except Exception:
+                    pass
+
+            try:
+                show_result_participation(run_id)
+            except Exception:
+                st.warning("Unable to retrieve voting participation.")
+
+            if statistics is not None:
+                show_voting_outcome(statistics, results, f"admin_{run_id}")
+            elif results.get("position_based_election"):
+                st.warning("Independent statistics unavailable. Showing saved result statistics.")
+                show_voting_outcome(results, results, f"admin_{run_id}")
+            elif results:
+                show_result_statistics(results)
+            else:
+                st.error("Unable to retrieve voting statistics.")
+
+            if results or statistics:
+                if not results:
+                    st.warning("Committee calculation unavailable. Raw voting statistics remain available.")
+                try:
+                    show_result_controls(election, results, statistics)
+                except Exception:
+                    st.error("Unable to load committee decision or finalization controls.")
+
+        elif not results:
+            st.error("Unable to retrieve official election results. Please try again.")
+
+        elif result_section == "Committee Outcome":
+            show_committee_outcome(results)
+
+        elif result_section == "Publish":
+            show_result_publication(election, results)
+
+        elif result_section == "Archives":
+            show_archive_election(election, results)
 
     elif section == "Election Controls":
 

@@ -346,8 +346,8 @@ def show_alternative_tie_completion(run_id, results):
     question_id = unresolved.get("question_id")
 
     decision = unresolved.get(
-        "recorded_decision"
-    ) or {}
+        "official_decision"
+    ) or unresolved.get("recorded_decision") or {}
 
     if decision.get("decision_type") != "other":
         return
@@ -507,7 +507,7 @@ def show_finalization_controls(run_id, results):
     )
 
     confirmed = st.checkbox(
-        "I have reviewed and approved all results.",
+        "I have reviewed and approved all results, including applicable organizational rules (such as family restrictions).",
         key=f"finalize_confirm_{run_id}"
     )
 
@@ -525,7 +525,7 @@ def show_finalization_controls(run_id, results):
 
 
 # Main result management controls
-def show_result_controls(election, results):
+def show_result_controls(election, results, statistics=None):
 
     if election.get("effective_status") != "finished":
         return
@@ -543,6 +543,72 @@ def show_result_controls(election, results):
 
     if results.get("calculation_status") != "finalized":
 
-        show_tie_controls(run_id, results)
+        if results.get("position_based_election") or (statistics or {}).get("position_based_election"):
+            show_committee_decision_controls(run_id, statistics or results)
+        if (results.get("position_outcome") or {}).get("assignment_source") != "authority":
+            show_tie_controls(run_id, results)
 
     show_finalization_controls(run_id, results)
+
+# Record or withdraw a complete authority decision.
+def show_committee_decision_controls(run_id, statistics):
+
+    key = f"committee_decision_{run_id}"
+    st.subheader("Authority Decision")
+
+    try:
+        decision = election_rpc(
+            "get_committee_decision", {"p_run_id": run_id}
+        )
+    except Exception:
+        st.error("Unable to retrieve the committee decision.")
+        return
+
+    if decision:
+        st.success("An authority decision has been recorded.")
+        st.write("**Method:**", decision.get("decision_method", "").replace("_", " ").title())
+        st.write("**Reason:**", decision.get("reason"))
+        st.write("**Authority:**", decision.get("authority_details"))
+        st.caption(f"Recorded at: {decision.get('decided_at', '')}")
+        with st.expander("Correct a recorded decision"):
+            reason = st.text_area("Withdrawal reason", key=f"{key}_withdraw_reason")
+            confirmed = st.checkbox("Withdraw this decision before recording a replacement.", key=f"{key}_withdraw_confirm")
+            if st.button("Withdraw Decision", disabled=not (reason.strip() and confirmed), key=f"{key}_withdraw"):
+                execute_result_action("withdraw_committee_decision", {"p_run_id": run_id, "p_reason": reason.strip()}, "Committee decision withdrawn.")
+        return
+
+    with st.expander("Record an official committee decision"):
+        st.caption("Use this option when the authorized committee resolves a tie or another issue under the election rules. Original votes will not change.")
+        positions = {}
+        for row in statistics.get("position_vote_counts") or []:
+            positions.setdefault(row["question_id"], []).append(row)
+        if not positions:
+            st.warning("Position eligibility information is unavailable.")
+            return
+
+        assignments = []
+        for rows in sorted(positions.values(), key=lambda rows: rows[0]["position_priority"]):
+            position = rows[0]
+            candidates = {row["candidate_id"]: row for row in rows}
+            selected = st.selectbox(
+                position["position_name"], list(candidates), index=None,
+                format_func=lambda value, mapping=candidates: candidate_label(mapping[value]),
+                key=f"{key}_{position['question_id']}"
+            )
+            if selected:
+                assignments.append({"question_id": position["question_id"], "candidate_id": selected})
+
+        methods = {"committee_decision": "Committee Decision", "physical_toss": "Physical Toss", "re_voting": "External Re-voting", "other": "Other Procedure"}
+        method = st.selectbox("Decision Method", list(methods), format_func=methods.get, key=f"{key}_method")
+        reason = st.text_area("Decision Justification", key=f"{key}_reason")
+        authority = st.text_area("Responsible Authority and Procedure Details", key=f"{key}_authority")
+        verified = st.checkbox("The authority has verified all applicable organizational rules, including family restrictions where required.", key=f"{key}_verified")
+        confirmed = st.checkbox("I confirm these official assignments.", key=f"{key}_confirmed")
+        ready = len(assignments) == len(positions) and bool(reason.strip()) and bool(authority.strip()) and verified and confirmed
+        if st.button("Record Committee Decision", disabled=not ready, key=f"{key}_save"):
+            execute_result_action("record_committee_decision", {
+                "p_run_id": run_id, "p_assignments": assignments,
+                "p_decision_method": method, "p_reason": reason.strip(),
+                "p_authority_details": authority.strip(),
+                "p_organizational_rules_verified": verified
+            }, "Committee decision recorded successfully.")

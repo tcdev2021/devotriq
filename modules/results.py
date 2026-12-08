@@ -793,3 +793,120 @@ def show_election_results(election):
             "Unable to retrieve election results. "
             "Please try again."
         )
+
+# Independent statistics for finished position elections.
+def get_position_voting_statistics(run_id):
+    return election_rpc(
+        "get_position_voting_statistics", {"p_run_id": run_id}
+    )
+
+
+def position_result_rows(results):
+    positions = {}
+    groups = {}
+    for row in results.get("position_vote_counts") or []:
+        positions.setdefault(row["question_id"], []).append(row)
+    for row in results.get("combined_position_vote_counts") or []:
+        groups.setdefault(row["group_id"], []).append(row)
+    ordered = sorted(positions.values(), key=lambda r: r[0]["position_priority"])
+    for rows in ordered:
+        position = rows[0]
+        priority = position["position_priority"]
+        group = next((g for g in groups.values()
+                      if g[0]["group_priority"] <= priority <
+                      g[0]["group_priority"] + g[0]["seat_count"]), None)
+        ranked = group if group is not None else rows
+        display = []
+        for row in sorted(ranked, key=lambda r: (r["candidate_rank"], r["candidate_name"], r["candidate_id"])):
+            votes = str(row["vote_count"])
+            if group is not None:
+                members = [p for p in ordered if group[0]["group_priority"] <= p[0]["position_priority"] < group[0]["group_priority"] + group[0]["seat_count"]]
+                counts = [next((r["vote_count"] for r in p if r["candidate_id"] == row["candidate_id"]), 0) for p in members]
+                votes += " (" + "+".join(map(str, counts)) + ")"
+            display.append({"Candidate ID": row["candidate_id"], "Candidate": candidate_label(row), "Votes": votes, "Vote %": row["vote_percentage"], "Rank": row["candidate_rank"]})
+        yield position, display
+
+
+def show_voting_outcome(results, official=None, key_prefix="voting"):
+    from modules.result_publication import safe_csv_value
+    import csv
+    import io
+
+    official = official or {}
+    outcome = official.get("position_outcome") or {}
+    assignments = {a["question_id"]: a for a in outcome.get("assigned_positions", [])}
+    for position, rows in position_result_rows(results):
+        assignment = assignments.get(position["question_id"], {})
+        review = assignment or (outcome.get("unresolved_position") or {})
+        if review.get("question_id") != position["question_id"]:
+            review = {}
+        excluded = {r["candidate_id"]: r.get("reason", "Excluded") for r in review.get("excluded_candidates", [])}
+        with st.container(border=True):
+            st.subheader(position["position_name"])
+            top = [{**{k: v for k, v in r.items() if k != "Candidate ID"}, "Review": excluded.get(r["Candidate ID"], "")} for r in rows if r["Rank"] <= 3]
+            st.dataframe(pd.DataFrame(top), hide_index=True, use_container_width=True)
+            winner = assignment.get("winner")
+            if winner:
+                label = "Official winner" if official.get("calculation_status") == "finalized" else "Probable winner"
+                winner_row = next((r for r in rows if r["Candidate ID"] == winner.get("candidate_id")), None)
+                st.write(f"**{label}:** {candidate_label(winner)}")
+                if winner_row:
+                    st.write(f"Votes: {winner_row['Votes']} | {winner_row['Vote %']}%")
+                st.caption("Based on the recorded authority decision." if assignment.get("official_decision") else "Based on configured position priority and eligibility rules.")
+            else:
+                st.caption("Committee assignment pending review.")
+    with st.container(border=True):
+        st.subheader("Complete Voting Statistics")
+        raw = results.get("position_vote_counts") or []
+        combined = results.get("combined_position_vote_counts") or []
+        candidates = {}
+        for row in raw:
+            item = candidates.setdefault(row["candidate_id"], {"Candidate": candidate_label(row)})
+            item[row["position_name"] + " votes"] = row["vote_count"]
+            item[row["position_name"] + " %"] = row["vote_percentage"]
+        for row in combined:
+            item = candidates.setdefault(row["candidate_id"], {"Candidate": candidate_label(row)})
+            item[row["group_name"] + " combined votes"] = row["vote_count"]
+            item[row["group_name"] + " combined %"] = row["vote_percentage"]
+        frame = pd.DataFrame(candidates.values()).fillna("")
+        st.dataframe(frame, hide_index=True, use_container_width=True)
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow([safe_csv_value(c) for c in frame.columns])
+        for row in frame.itertuples(index=False, name=None):
+            writer.writerow([safe_csv_value(v) for v in row])
+        st.download_button("Download Voting Statistics (CSV)", output.getvalue().encode("utf-8-sig"), file_name=f"voting_statistics_{results.get('run_id', 'election')}.csv", mime="text/csv", key=f"{key_prefix}_raw_statistics_{results.get('run_id')}")
+        st.caption("Raw voting statistics are independent of committee decisions.")
+
+
+# Show official committee members only after finalization.
+def show_committee_outcome(results):
+    if results.get("calculation_status") != "finalized":
+        st.info("Committee Outcome is available after finalization.")
+        return
+    if not results.get("position_based_election"):
+        for question in results.get("questions", []):
+            show_question_outcome(question)
+            show_question_positions(question)
+        return
+    outcome = results.get("position_outcome") or {}
+    assignments = {a["question_id"]: a for a in outcome.get("assigned_positions", [])}
+    if outcome.get("status") != "completed" or not assignments:
+        st.warning("Official committee assignments are unavailable.")
+        return
+    for position, rows in position_result_rows(results):
+        assignment = assignments.get(position["question_id"], {})
+        winner = assignment.get("winner") or {}
+        with st.container(border=True):
+            st.caption(position["position_name"])
+            st.subheader(candidate_label(winner))
+            row = next((r for r in rows if r["Candidate ID"] == winner.get("candidate_id")), None)
+            if row:
+                left, right = st.columns(2)
+                left.metric("Votes", row["Votes"])
+                right.metric("Vote Percentage", f"{row['Vote %']}%")
+            else:
+                st.warning("Vote statistics unavailable for this assignment.")
+            if assignment.get("official_decision"):
+                st.caption("Assigned through a recorded authority decision.")
+    show_committee_composition(outcome)

@@ -30,6 +30,39 @@ def safe_csv_value(value):
     return value
 
 
+# Display combined votes using the same position breakdown as the results page.
+def combined_vote_breakdown(results, record):
+    start = record.get("group_priority")
+    seats = record.get("seat_count")
+    if start is None or not seats:
+        return ""
+    rows = sorted(
+        (r for r in results.get("position_vote_counts", [])
+         if r.get("candidate_id") == record.get("candidate_id")
+         and r.get("position_priority") is not None
+         and start <= r["position_priority"] < start + seats),
+        key=lambda r: r["position_priority"]
+    )
+    if len(rows) != seats:
+        return ""
+    return "+".join(str(r["vote_count"]) for r in rows)
+
+
+def assignment_vote_display(results, assignment):
+    winner = assignment.get("winner") or {}
+    priority = assignment.get("position_priority")
+    for record in results.get("combined_position_vote_counts") or []:
+        start = record.get("group_priority")
+        if (priority is not None and start is not None
+            and start <= priority < start + record.get("seat_count", 0)
+            and record.get("candidate_id") == winner.get("candidate_id")):
+            breakdown = combined_vote_breakdown(results, record)
+            if breakdown:
+                return f"{record['vote_count']} ({breakdown})"
+            return record.get("vote_count")
+    return winner.get("vote_count")
+
+
 # Create downloadable result report
 def create_results_csv(results):
 
@@ -140,7 +173,7 @@ def create_results_csv(results):
             "Counting Basis"
         ])
 
-        for assignment in assignments:
+        for assignment in assignments if results.get("calculation_status") == "finalized" else []:
 
             winner = assignment.get("winner") or {}
 
@@ -148,7 +181,7 @@ def create_results_csv(results):
                 assignment.get("position_name"),
                 winner.get("candidate_name"),
                 winner.get("gender"),
-                winner.get("vote_count"),
+                assignment_vote_display(results, assignment),
                 winner.get("vote_percentage"),
                 "Combined group" if combined and any(
                     record.get("candidate_id") == winner.get("candidate_id")
@@ -193,7 +226,7 @@ def create_results_csv(results):
             write_row(["COMBINED POSITION VOTE COUNTS"])
             write_row([
                 "Group", "Seats", "Candidate", "Gender",
-                "Combined Votes", "Total Group Votes",
+                "Combined Votes", "Position Vote Breakdown", "Total Group Votes",
                 "Share of Combined Votes (%)", "Rank"
             ])
             for record in combined:
@@ -203,6 +236,7 @@ def create_results_csv(results):
                     record.get("candidate_name"),
                     record.get("gender"),
                     record.get("vote_count"),
+                    combined_vote_breakdown(results, record),
                     record.get("total_group_votes"),
                     record.get("vote_percentage"),
                     record.get("candidate_rank")
@@ -520,7 +554,7 @@ def show_result_publication(election, results):
 
     st.subheader("Result Publication")
 
-    if results.get("calculation_status") != "finalized":
+    if not results or results.get("calculation_status") != "finalized":
 
         st.info(
             "Finalize the official results "
@@ -535,10 +569,15 @@ def show_result_publication(election, results):
 
         if election.get("published_at"):
 
-            st.caption(
-                f"Published at: "
-                f"{election['published_at']}"
-            )
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+
+            value = election["published_at"]
+            try:
+                value = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(ZoneInfo(results.get("timezone") or "UTC")).strftime("%d %B %Y, %H:%M %Z")
+            except (ValueError, TypeError, KeyError, AttributeError):
+                pass
+            st.caption(f"Published at: {value}")
 
         if election.get("is_public"):
 
