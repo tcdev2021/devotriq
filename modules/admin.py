@@ -15,8 +15,9 @@ from modules.authentication import (
 # Administrator login page
 def show_admin_login():
 
-    st.title("Administration")
-    st.caption("Sign in to manage organizations and elections.")
+    with st.container(key="admin_login_heading"):
+        st.title("Administration")
+        st.caption("Sign in to manage organizations and elections.")
 
     with st.form("admin_login", clear_on_submit=True):
 
