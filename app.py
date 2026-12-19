@@ -183,6 +183,188 @@ HOME_STYLE = """
 </style>
 """
 
+# Shared visual styling for the voter and administration pages.
+INTERNAL_STYLE = """
+<style>
+    .stApp {
+        background: #E9EFF4;
+    }
+
+    [data-testid="stHeader"] {
+        background: #E9EFF4;
+        color: #122B46;
+    }
+
+    .block-container {
+        max-width: 980px;
+        padding-top: 3.5rem;
+        padding-bottom: 2.5rem;
+    }
+
+    h1, h2, h3 {
+        color: #122B46;
+        letter-spacing: -0.025em;
+    }
+
+    h1 { font-size: 2rem; }
+    h2 { font-size: 1.5rem; }
+    h3 { font-size: 1.2rem; }
+
+    [data-testid="stCaptionContainer"] p {
+        color: #526579;
+    }
+
+    hr {
+        border-color: #CBD8E2;
+    }
+
+    /* Keep routine actions understated; emphasize primary and form actions. */
+    .stButton > button,
+    .stDownloadButton > button,
+    .stFormSubmitButton > button {
+        background-color: #F5F8FB;
+        color: #122B46;
+        border: 1px solid #AEBFCD;
+        border-radius: 8px;
+        min-height: 42px;
+        padding: 0.5rem 0.85rem;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .stButton > button:not(:disabled):hover,
+    .stDownloadButton > button:not(:disabled):hover {
+        background-color: #DDE8EF;
+        color: #122B46;
+        border-color: #57788C;
+    }
+
+    .stButton > button[kind="primary"],
+    .stDownloadButton > button[kind="primary"],
+    .stFormSubmitButton > button {
+        background-color: #122B46;
+        color: #F5F8FB;
+        border-color: #122B46;
+    }
+
+    .stButton > button[kind="primary"]:not(:disabled):hover,
+    .stDownloadButton > button[kind="primary"]:not(:disabled):hover,
+    .stFormSubmitButton > button:not(:disabled):hover {
+        background-color: #244661;
+        color: #F5F8FB;
+        border-color: #244661;
+    }
+
+    .stButton > button:disabled,
+    .stDownloadButton > button:disabled,
+    .stFormSubmitButton > button:disabled {
+        background-color: #DCE5EC;
+        color: #64778A;
+        border-color: #C7D3DD;
+        cursor: not-allowed;
+    }
+
+    .stButton > button:focus-visible,
+    .stDownloadButton > button:focus-visible,
+    .stFormSubmitButton > button:focus-visible,
+    summary:focus-visible {
+        outline: 2px solid #217760;
+        outline-offset: 3px;
+    }
+
+    /* Native Streamlit surfaces retain their standard widget behavior. */
+    [data-testid="stForm"],
+    [data-testid="stMetric"],
+    [data-testid="stExpander"] details {
+        background-color: #F5F8FB;
+        border: 1px solid #CBD8E2;
+        border-radius: 10px;
+    }
+
+    [data-testid="stForm"] {
+        padding: 1.15rem;
+    }
+
+    [data-testid="stMetric"] {
+        padding: 1rem;
+        min-height: 106px;
+    }
+
+    [data-testid="stMetricLabel"] {
+        color: #526579;
+    }
+
+    [data-testid="stMetricValue"] {
+        color: #122B46;
+        font-weight: 650;
+        font-size: clamp(1.4rem, 3.2vw, 2rem);
+    }
+
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"] {
+        background: #F5F8FB;
+        border-radius: 8px;
+    }
+
+    /* The login heading container exists only when the admin login is shown,
+       including after a session expires. */
+    .stApp:has(.st-key-admin_login_heading) {
+        background: linear-gradient(145deg, #0C192B, #24384D 70%, #173A3E);
+    }
+
+    .stApp:has(.st-key-admin_login_heading) [data-testid="stHeader"] {
+        background: transparent;
+        color: #E2EAF0;
+    }
+
+    .stApp:has(.st-key-admin_login_heading) [data-testid="stHeader"] button {
+        color: #E2EAF0;
+    }
+
+    .stApp:has(.st-key-admin_login_heading) .block-container {
+        max-width: 540px;
+        padding-top: clamp(4rem, 10vh, 6.5rem);
+    }
+
+    .st-key-admin_login_heading h1 {
+        color: #F0F6FA;
+        margin-top: 0.8rem;
+        font-size: 2rem;
+    }
+
+    .st-key-admin_login_heading [data-testid="stCaptionContainer"] p {
+        color: #C4D3E0;
+    }
+
+    .stApp:has(.st-key-admin_login_heading) .st-key-admin_back_home button {
+        color: #E8F0F6;
+        background: transparent;
+        border-color: #71899C;
+    }
+
+    .stApp:has(.st-key-admin_login_heading) .st-key-admin_back_home button:hover {
+        color: #F0F6FA;
+        background: #2C4658;
+        border-color: #75D3B5;
+    }
+
+    .stApp:has(.st-key-admin_login_heading) [data-testid="stForm"] {
+        padding: 1.6rem;
+        border-radius: 12px;
+        border-color: #CBD8E2;
+        box-shadow: 0 8px 24px rgba(4, 13, 26, 0.2);
+    }
+
+    @media (max-width: 600px) {
+        .block-container { padding-top: 3rem; }
+        h1 { font-size: 1.7rem; }
+        [data-testid="stForm"], [data-testid="stMetric"] { padding: 0.85rem; }
+        .stApp:has(.st-key-admin_login_heading) .block-container { padding-top: 4rem; }
+        .stApp:has(.st-key-admin_login_heading) [data-testid="stForm"] { padding: 1.1rem; }
+    }
+</style>
+"""
+
 # Landing page
 def show_home():
     st.markdown(HOME_STYLE, unsafe_allow_html=True)
@@ -248,6 +430,9 @@ def show_admin_page():
     show_admin()
 
 # Page navigation
+if st.session_state.page != "home":
+    st.markdown(INTERNAL_STYLE, unsafe_allow_html=True)
+
 if st.session_state.page == "home":
     show_home()
 elif st.session_state.page == "voter":
@@ -259,4 +444,5 @@ elif st.session_state.page == "admin":
 else:
     st.session_state.page = "home"
     st.rerun()
+
 
