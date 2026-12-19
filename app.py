@@ -40,32 +40,179 @@ def leave_voter_portal(destination="home"):
     st.session_state.page = destination
     st.rerun()
 
+
+# Homepage styling is applied only while the landing page is displayed.
+HOME_STYLE = """
+<style>
+    .stApp {
+        background-color: #0C192B;
+        background-image:
+            radial-gradient(circle at 94% 5%, transparent 0 145px,
+                rgba(117, 211, 181, 0.08) 146px 147px, transparent 148px 210px,
+                rgba(117, 211, 181, 0.05) 211px 212px, transparent 213px),
+            radial-gradient(circle at 0% 100%, transparent 0 165px,
+                rgba(147, 184, 212, 0.08) 166px 167px, transparent 168px 235px,
+                rgba(147, 184, 212, 0.05) 236px 237px, transparent 238px),
+            radial-gradient(circle, rgba(181, 211, 223, 0.11) 0.7px, transparent 1px),
+            radial-gradient(ellipse at 100% 90%, #20564F 0%, transparent 60%),
+            linear-gradient(135deg, #0C192B 5%, #24384D 65%, #173A3E 100%);
+        background-size: auto, auto, 26px 26px, auto, auto;
+        min-height: 100vh;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+        color: #E2EAF0;
+    }
+
+    [data-testid="stHeader"] button {
+        color: #E2EAF0;
+    }
+
+    .block-container {
+        max-width: 810px;
+        padding-top: clamp(4.5rem, 12vh, 8rem);
+        padding-bottom: 2.5rem;
+    }
+
+    .st-key-home_panel {
+        background: linear-gradient(145deg, rgba(28, 45, 64, 0.94),
+            rgba(13, 29, 44, 0.94));
+        border: 1px solid rgba(155, 190, 212, 0.23);
+        border-radius: 26px;
+        padding: 2.8rem 2.5rem 2rem;
+        box-shadow: 0 24px 65px rgba(4, 13, 26, 0.33);
+        backdrop-filter: blur(16px);
+    }
+
+    .st-key-home_panel .home-logo {
+        display: block;
+        width: 100px;
+        height: auto;
+        margin: 0 auto 1.4rem;
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.18));
+    }
+
+    .st-key-home_panel .brand-name {
+        color: #F0F6FA;
+        font-size: clamp(30px, 6vw, 48px);
+        letter-spacing: 0.17em;
+        line-height: 1.2;
+        margin: 0 0 0.65rem;
+    }
+
+    .st-key-home_panel .brand-subtitle {
+        color: #C4D3E0;
+        font-size: 17px;
+        line-height: 1.5;
+    }
+
+    .st-key-home_panel .brand-tagline {
+        color: #75D3B5;
+        margin: 0.8rem 0 1.8rem;
+    }
+
+    .st-key-home_panel .stButton > button {
+        min-height: 64px;
+        border-radius: 12px;
+        transition: background-color 180ms ease, border-color 180ms ease,
+            box-shadow 180ms ease;
+    }
+
+    .st-key-home_voter .stButton > button,
+    .st-key-home_voter button {
+        background-color: #75D3B5;
+        color: #102D35;
+        border: 1px solid #75D3B5;
+    }
+
+    .st-key-home_voter button:hover {
+        background-color: #9BE6D0;
+        color: #102D35;
+        border-color: #9BE6D0;
+    }
+
+    .st-key-home_admin .stButton > button,
+    .st-key-home_admin button {
+        background-color: #22374A;
+        color: #E8F0F6;
+        border: 1px solid #71899C;
+    }
+
+    .st-key-home_admin button:hover {
+        background-color: #2C4658;
+        color: #F0F6FA;
+        border-color: #75D3B5;
+    }
+
+    .st-key-home_panel .stButton > button:focus-visible,
+    .st-key-home_panel summary:focus-visible {
+        outline: 2px solid #75D3B5;
+        outline-offset: 3px;
+    }
+
+    .st-key-home_panel [data-testid="stExpander"] details {
+        background-color: rgba(12, 25, 43, 0.28);
+        border-color: rgba(155, 190, 212, 0.25);
+        border-radius: 12px;
+        margin-top: 0.7rem;
+    }
+
+    .st-key-home_panel [data-testid="stExpander"] summary,
+    .st-key-home_panel [data-testid="stExpander"] summary:hover,
+    .st-key-home_panel [data-testid="stExpander"] p {
+        color: #C4D3E0;
+    }
+
+    .footer {
+        color: #B1C5D4;
+        margin-top: 1rem;
+    }
+
+    @media (max-width: 600px) {
+        .block-container { padding-top: 4.5rem; }
+        .st-key-home_panel { padding: 2rem 1.2rem 1.3rem; border-radius: 20px; }
+        .st-key-home_panel .home-logo { width: 84px; }
+        .st-key-home_panel .brand-subtitle { font-size: 15px; }
+        .st-key-home_panel .brand-tagline { font-size: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .st-key-home_panel .stButton > button { transition: none; }
+    }
+</style>
+"""
+
 # Landing page
 def show_home():
+    st.markdown(HOME_STYLE, unsafe_allow_html=True)
     logo = Path("assets/logo.svg").read_bytes()
     logo_base64 = base64.b64encode(logo).decode()
-    st.markdown(f"""
-        <div style="text-align:center;">
-            <img src="data:image/svg+xml;base64,{logo_base64}" width="110" alt="Devotriq logo">
-        </div>
-        <div class="brand-name">DEVOTRIQ</div>
-        <div class="brand-subtitle">Universal Voting & Election Management Platform</div>
-        <div class="brand-tagline">Your Vote. Your Voice. Your Choice.</div>
-    """, unsafe_allow_html=True)
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("Voter Portal", use_container_width=True):
-            st.session_state.page = "voter"
-            st.rerun()
-    with col2:
-        if st.button("Administration", use_container_width=True):
-            st.session_state.page = "admin"
-            st.rerun()
+
+    with st.container(key="home_panel"):
+        st.markdown(f"""
+            <img class="home-logo" src="data:image/svg+xml;base64,{logo_base64}" alt="Devotriq logo">
+            <div class="brand-name">DEVOTRIQ</div>
+            <div class="brand-subtitle">Universal Voting & Election Management Platform</div>
+            <div class="brand-tagline">Your Vote. Your Voice. Your Choice.</div>
+        """, unsafe_allow_html=True)
+
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("Voter Portal", key="home_voter", use_container_width=True):
+                st.session_state.page = "voter"
+                st.rerun()
+        with col2:
+            if st.button("Administration", key="home_admin", use_container_width=True):
+                st.session_state.page = "admin"
+                st.rerun()
+
+        with st.expander("About Devotriq"):
+            st.write("Devotriq is a universal voting and election management platform designed for organizations and communities.")
+            st.markdown("**Created by Tapas Dev Rahul**")
+            st.caption("© 2026 Tapas Dev Rahul. All rights reserved.")
+
     st.markdown('<div class="footer">© 2026 Devotriq · Version 1.0.0</div>', unsafe_allow_html=True)
-    with st.expander("About Devotriq"):
-        st.write("Devotriq is a universal voting and election management platform designed for organizations and communities.")
-        st.markdown("**Created by Tapas Dev Rahul**")
-        st.caption("© 2026 Tapas Dev Rahul. All rights reserved.")
 
 # Voter portal menu
 def show_voter_page():
@@ -112,3 +259,4 @@ elif st.session_state.page == "admin":
 else:
     st.session_state.page = "home"
     st.rerun()
+
